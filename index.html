@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RosterIQ – Compare Players & Build Tournaments</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#06142e;--card:#0d2250;--card2:#12306b;--ln:#2a4a8f;--tx:#eaf2ff;--mut:#9db8e8;--ac:#3b9bff;--ac2:#7cc4ff;--win:#22c55e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(circle at 15% 0,#1e6fe0 0,transparent 40%),radial-gradient(circle at 90% 30%,#0f4fb8 0,transparent 45%),linear-gradient(160deg,#030b22,#0a2a6e 45%,#0d3f94 70%,#061a45) fixed;color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:22px 16px 6px;text-align:center}
+h1{margin:0;font-size:clamp(1.6rem,5vw,2.4rem);letter-spacing:1px}h1 span{color:var(--ac2)}
+.sub{color:var(--mut);margin:4px 0 0;font-size:.9rem}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px}
+nav button{background:var(--card);color:var(--tx);border:1px solid var(--ln);padding:10px 20px;border-radius:999px;font-size:1rem;cursor:pointer;transition:.2s}
+nav button:hover{background:var(--card2)}nav button.on{background:var(--ac);border-color:var(--ac2);font-weight:700}
+main{max-width:1000px;margin:0 auto;padding:0 14px 40px}
+.card{background:linear-gradient(145deg,#0f2b66,#0a1f4d);transition:.25s;border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}
+label{display:block;color:var(--mut);font-size:.8rem;margin-bottom:4px}
+select,textarea,input{width:100%;background:#071a3d;color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:10px;font-size:1rem;font-family:inherit}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:1rem;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--ac2);color:#06142e}.btn.alt{background:var(--card2);border:1px solid var(--ln)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.cv{background:#071a3d;border-radius:12px;padding:10px;height:320px}
+table{width:100%;border-collapse:collapse;margin-top:8px}th,td{padding:9px;text-align:center;border-bottom:1px solid var(--ln)}
+th{color:var(--mut);font-weight:600}td.w{color:var(--win);font-weight:700}
+.note{color:var(--mut);font-size:.78rem;margin-top:10px}
+.bracket{display:flex;gap:26px;overflow-x:auto;padding:10px 4px 16px}
+.rd{display:flex;flex-direction:column;justify-content:space-around;gap:14px;min-width:170px}
+.rd h4{margin:0 0 4px;color:var(--ac2);text-align:center;font-size:.85rem}
+.m{background:#071a3d;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.t{padding:9px 10px;cursor:pointer;border-bottom:1px solid var(--ln);font-size:.92rem;transition:.15s;min-height:38px}
+.t:last-child{border:0}.t:hover{background:var(--card2)}.t.win{background:var(--ac);font-weight:700}.t.lose{opacity:.45}.t.bye,.t.tbd{color:var(--mut);cursor:default;font-style:italic}
+.t small{display:block;color:var(--mut);font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}.t.win small{color:#fff}
+.champ{text-align:center;font-size:1.6rem;padding:14px;border-radius:14px;background:linear-gradient(90deg,var(--card2),var(--ac));margin-top:10px;animation:pop .5s}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.hide{display:none!important}
+.card:hover{transform:translateY(-2px)}
+.hero{position:relative;overflow:hidden;text-align:center;padding:48px 16px 36px;border-radius:22px;background:linear-gradient(135deg,#0b3a8c,#1565d8 50%,#0a2a6e);margin-bottom:18px;border:1px solid var(--ln)}
+.hero h2{font-size:clamp(1.8rem,6vw,3.2rem);margin:0 0 10px;position:relative}.hero h2 span{color:#bfe3ff}.hero p{color:#cfe4ff;position:relative}
+.orb{position:absolute;border-radius:50%;filter:blur(40px);opacity:.5;transition:transform .2s}.o1{width:260px;height:260px;background:#5ab0ff;top:-60px;left:-40px}.o2{width:300px;height:300px;background:#0a3fa0;bottom:-100px;right:-50px}
+.fl{position:absolute;font-size:2.4rem;animation:fl 4s ease-in-out infinite}.f1{left:8%;top:20%}.f2{right:10%;top:30%;animation-delay:1s}.f3{left:45%;bottom:6%;animation-delay:2s}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.stats{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:22px 0;position:relative}.stats b{display:block;font-size:2rem}.stats small{color:#cfe4ff}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px}
+.tile{background:linear-gradient(150deg,#14449a,#0a2257);border:1px solid var(--ln);border-radius:18px;padding:22px;cursor:pointer;transition:transform .15s,box-shadow .2s}.tile:hover{box-shadow:0 10px 30px rgba(59,155,255,.4)}.tile i{font-size:2.4rem;font-style:normal}.tile h3{margin:8px 0 4px}.tile p{margin:0;color:var(--mut);font-size:.9rem}
+.info{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.pc{flex:1;min-width:180px;background:#0a2257;border-radius:10px;padding:8px 12px}.pc span{display:block;color:var(--mut);font-size:.85rem}
+.cv.sm{height:230px}abbr{cursor:help;text-decoration:underline dotted}
+.sub2{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{background:#0b2c6e;color:var(--tx);border:1px solid var(--ln);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:.95rem;transition:.2s}
+.chip:hover{transform:translateY(-2px);background:#1a4ba3}.chip.on{background:linear-gradient(90deg,#1e6fe0,#4aa8ff);font-weight:700}
+.team{background:linear-gradient(160deg,#10357a,#0a2257);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:12px;animation:pop .35s}
+.th{display:flex;gap:8px;margin-bottom:10px}.tn{font-weight:700}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.slot span{display:block;font-size:.7rem;color:var(--ac2);margin-bottom:2px;letter-spacing:1px}
+.plus,.rm{background:#1a4ba3;color:#fff;border:1px dashed var(--ac2);border-radius:10px;font-size:1.4rem;cursor:pointer;min-height:44px;align-self:end;transition:.2s}
+.plus:hover,.rm:hover{background:var(--ac);transform:scale(1.05)}.rm{font-size:1rem;width:44px;flex:none}
+input:focus,select:focus{outline:2px solid var(--ac2)}
+</style></head><body>
+<header><h1>🏆 Roster<span>IQ</span></h1><p class="sub">Compare all-time stats • Build your roster • Run the knockout</p></header>
+<nav><button data-v="home" class="on">🏠 Home</button><button data-v="bb">🏀 Basketball</button><button data-v="fb">⚽ Football</button><button data-v="tr">🏟️ Tournament</button></nav>
+<main>
+<section id="home">
+<div class="hero"><div class="orb o1"></div><div class="orb o2"></div><span class="fl f1">🏀</span><span class="fl f2">⚽</span><span class="fl f3">🏆</span>
+<h2>Know your <span>roster</span>.<br>Settle every debate.</h2>
+<p>Compare current NBA and World Cup players, build a team, then run your own knockout.</p>
+<div class="stats"><div><b data-n="NB">0</b><small>NBA players</small></div><div><b data-n="FB">0</b><small>Football players</small></div><div><b data-n="5">0</b><small>Stats per player</small></div></div>
+<button class="btn" id="rnd">🎲 Random showdown</button></div>
+<div class="grid3"><div class="tile" data-go="bb"><i>🏀</i><h3>Basketball</h3><p>Compare current NBA players with real career numbers.</p></div><div class="tile" data-go="fb"><i>⚽</i><h3>Football</h3><p>Compare players from World Cup nations.</p></div><div class="tile" data-go="tr"><i>🏟️</i><h3>Tournament</h3><p>Build rosters and run a knockout bracket.</p></div></div>
+</section>
+<section id="cmp" class="hide">
+ <div class="card"><div class="row">
+  <div><label id="la">Player A</label><select id="pa"></select></div>
+  <div><label id="lb">Player B</label><select id="pb"></select></div>
+ </div>
+ <div id="info" class="info"></div><p class="note" id="sn"></p></div>
+ <div class="card"><div class="charts" id="mini"></div><div class="cv" style="margin-top:14px;height:340px"><canvas id="c2"></canvas></div>
+ <table id="tb"></table></div>
+</section>
+<section id="tour" class="hide">
+ <div class="card">
+  <div class="sub2"><button class="chip on" data-s="bb">🏀 Basketball</button><button class="chip" data-s="fb">⚽ Football</button></div>
+  <div id="fm" class="sub2 hide"><button class="chip" data-f="5">5-a-side</button><button class="chip" data-f="7">7-a-side</button><button class="chip on" data-f="11">11-a-side</button></div>
+  <div id="teams"></div><datalist id="dl"></datalist>
+  <div style="margin:4px 0 10px"><button class="btn alt" id="addteam">＋ Add team</button></div>
+  <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="mk">Create knockout bracket</button><button class="btn alt" id="demo">Fill sample</button></div>
+  <p class="note">Click a name in any match to advance them. Odd numbers get automatic byes.</p>
+ </div>
+ <div class="card hide" id="bcard"><div class="bracket" id="br"></div><div id="ch"></div></div>
+</section>
+</main>
+<script>
+const D={
+bb:{emoji:"🏀",stats:["PPG","RPG","APG","Titles","Games"],note:"Career regular-season averages for current NBA players (approximate, through the 2024–25 season).",
+p:[["LeBron James","LAL",27.0,7.5,7.4,4,1560],["Stephen Curry","GSW",24.7,4.7,6.4,4,970],["Kevin Durant","PHX",27.2,7.0,4.4,2,1100],["Giannis Antetokounmpo","MIL",23.6,9.9,4.9,1,880],["Nikola Jokic","DEN",21.0,10.7,6.9,1,720],["Luka Doncic","LAL",28.7,8.4,8.2,0,520],["Joel Embiid","PHI",27.0,11.0,3.5,0,470],["Jayson Tatum","BOS",22.8,7.2,3.8,1,650],["Shai Gilgeous-Alexander","OKC",21.8,4.7,5.2,1,590],["Anthony Davis","LAL",24.0,10.2,2.7,1,780],["Damian Lillard","MIL",24.9,4.2,6.7,0,880],["James Harden","LAC",24.4,5.6,7.0,0,1100],["Jimmy Butler","GSW",18.4,5.3,4.1,0,980],["Kawhi Leonard","LAC",19.5,6.2,2.6,2,720],["Devin Booker","PHX",24.5,4.2,4.6,0,720],["Ja Morant","MEM",21.5,5.4,7.7,0,350],["Anthony Edwards","MIN",22.4,5.3,4.2,0,350],["Trae Young","ATL",24.8,3.7,9.6,0,590],["Donovan Mitchell","CLE",24.5,4.3,4.6,0,640],["Victor Wembanyama","SAS",22.0,10.8,3.4,0,140]]},
+fb:{emoji:"⚽",stats:["Career Goals","Assists","Intl Caps","WC Goals","Ballon d’Ors"],note:"Career club + country totals for World Cup players past and present (approximate; WC goals = World Cup finals goals; assists for older legends are unrecorded and shown as 0).",
+p:[["Lionel Messi","Argentina",850,380,190,13,8],["Cristiano Ronaldo","Portugal",950,260,220,8,5],["Kylian Mbappé","France",400,130,95,12,0],["Neymar Jr","Brazil",450,280,128,8,0],["Robert Lewandowski","Poland",700,150,155,2,0],["Harry Kane","England",450,140,105,8,0],["Erling Haaland","Norway",300,60,40,0,0],["Luka Modrić","Croatia",50,110,190,3,1],["Kevin De Bruyne","Belgium",120,270,105,3,0],["Mohamed Salah","Egypt",290,130,105,2,0],["Son Heung-min","South Korea",230,100,130,3,0],["Antoine Griezmann","France",330,150,137,4,0],["Vinícius Júnior","Brazil",130,100,40,0,0],["Jude Bellingham","England",60,50,40,0,0],["Pedri","Spain",30,35,35,0,0],["Julián Álvarez","Argentina",90,50,35,4,0],["Federico Valverde","Uruguay",50,60,70,0,0],["Christian Pulisic","USA",100,70,80,1,0]]}};
+let sp="bb",ch1,ch2;const $=i=>document.getElementById(i);
+function fill(){const p=D[sp].p;["pa","pb"].forEach((id,k)=>{$(id).innerHTML=p.map((x,i)=>`<option value="${i}">${x[0]} (${x[1]})</option>`).join("");$(id).value=k?1:0});$("sn").textContent=D[sp].note;draw()}
+function draw(){const d=D[sp],a=d.p[$("pa").value],b=d.p[$("pb").value],n=d.stats.length;
+const mx=d.stats.map((_,i)=>Math.max(...d.p.map(x=>x[i+2])));
+const av=a.slice(2),bv=b.slice(2);
+if(ch1)ch1.destroy();if(ch2)ch2.destroy();
+const tc="#eaf2ff",gc="rgba(124,196,255,.2)";
+ch1=new Chart($("c1"),{type:"bar",data:{labels:d.stats,datasets:[{label:a[0],data:av.map((v,i)=>v/mx[i]*100),backgroundColor:"#3b9bff"},{label:b[0],data:bv.map((v,i)=>v/mx[i]*100),backgroundColor:"#9be0ff"}]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:tc}},title:{display:true,text:"Stats vs. best in list (%)",color:tc},tooltip:{callbacks:{label:c=>c.dataset.label+": "+[av,bv][c.datasetIndex][c.dataIndex]}}},scales:{x:{ticks:{color:tc},grid:{color:gc}},y:{max:100,ticks:{color:tc},grid:{color:gc}}}}});
+ch2=new Chart($("c2"),{type:"radar",data:{labels:d.stats,datasets:[{label:a[0],data:av.map((v,i)=>v/mx[i]*100),borderColor:"#3b9bff",backgroundColor:"rgba(59,155,255,.3)"},{label:b[0],data:bv.map((v,i)=>v/mx[i]*100),borderColor:"#9be0ff",backgroundColor:"rgba(155,224,255,.25)"}]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:tc}},title:{display:true,text:"Overall profile",color:tc}},scales:{r:{min:0,max:100,ticks:{display:false},grid:{color:gc},angleLines:{color:gc},pointLabels:{color:tc}}}}});
+$("tb").innerHTML=`<tr><th>Stat</th><th>${a[0]}</th><th>${b[0]}</th></tr>`+d.stats.map((s,i)=>`<tr><td>${s}</td><td class="${av[i]>bv[i]?"w":""}">${av[i]}</td><td class="${bv[i]>av[i]?"w":""}">${bv[i]}</td></tr>`).join("")}
+$("pa").onchange=$("pb").onchange=draw;
+function go(v){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));$("home").classList.toggle("hide",v!=="home");$("cmp").classList.toggle("hide",v!=="bb"&&v!=="fb");$("tour").classList.toggle("hide",v!=="tr");if(v==="bb"||v==="fb"){sp=v;fill()}if(v==="home")count()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+// Tournament
+let R=[],W=[];
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const POS={bb:["PG","SG","SF","PF","C"],5:["GK","DEF","MID","MID","FWD"],7:["GK","DEF","DEF","MID","MID","FWD","FWD"],11:["GK","RB","CB","CB","LB","CM","CM","CM","RW","ST","LW"]};
+let T={sp:"bb",f:11,teams:[]};
+const slots=()=>T.sp==="bb"?POS.bb:POS[T.f];
+const mkTeam=n=>({n:n||"",pl:slots().map(()=>"")});
+function resetTeams(){const o=T.teams.map(t=>t.n);T.teams=[0,1].map(i=>mkTeam(o[i]));drawTeams()}
+function drawTeams(){const P=slots();$("dl").innerHTML=D[T.sp].p.map(x=>`<option value="${esc(x[0])}">`).join("");
+$("teams").innerHTML=T.teams.map((t,ti)=>`<div class="team"><div class="th"><input class="tn" data-t="${ti}" placeholder="Team ${ti+1} name" value="${esc(t.n)}">${T.teams.length>2?`<button class="rm" data-rm="${ti}">✕</button>`:""}</div><div class="slots">`+t.pl.map((v,pi)=>`<div class="slot"><span>${P[pi]||"SUB"}</span><input list="dl" data-t="${ti}" data-p="${pi}" placeholder="${P[pi]?P[pi]+" name":"Substitute"}" value="${esc(v)}"></div>`).join("")+`<button class="plus" data-add="${ti}" title="Add player">＋</button></div></div>`).join("")}
+$("teams").addEventListener("input",e=>{const d=e.target.dataset;if(d.p!==undefined)T.teams[d.t].pl[d.p]=e.target.value;else if(d.t!==undefined)T.teams[d.t].n=e.target.value});
+$("teams").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.add!==undefined)T.teams[b.dataset.add].pl.push("");else if(b.dataset.rm!==undefined)T.teams.splice(b.dataset.rm,1);drawTeams()});
+$("addteam").onclick=()=>{T.teams.push(mkTeam());drawTeams()};
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{T.sp=b.dataset.s;document.querySelectorAll("[data-s]").forEach(x=>x.classList.toggle("on",x===b));$("fm").classList.toggle("hide",T.sp==="bb");$("bcard").classList.add("hide");resetTeams()});
+document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{T.f=+b.dataset.f;document.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("on",x===b));resetTeams()});
+function teamEntries(){return T.teams.map((t,i)=>({n:t.n.trim()||"Team "+(i+1),s:t.pl.map(x=>x.trim()).filter(Boolean).join(", ")}))}
+$("demo").onclick=()=>{const p=D[T.sp].p.map(x=>x[0]).sort(()=>Math.random()-.5),k=slots().length;T.teams=["Blue Hawks","Royal Waves","Sky Titans","Navy Storm"].map((n,i)=>({n,pl:slots().map((_,j)=>p[(i*k+j)%p.length])}));drawTeams()};
+$("mk").onclick=()=>{let e=teamEntries();
+if(e.length<2){alert("Enter at least 2 names.");return}
+e.sort(()=>Math.random()-.5);let sz=2;while(sz<e.length)sz*=2;
+const byes=sz-e.length,s0=[];let k=0;for(let i=0;i<sz/2;i++){const x=e[k++]||null;const y=i<byes?null:(e[k++]||null);s0.push([x,y])}
+R=[s0];for(let s=sz/4;s>=1;s/=2)R.push(Array.from({length:s},()=>[null,null]));
+W=R.map(r=>r.map(()=>null));
+R[0].forEach((m,i)=>{if(!m[0]||!m[1])pick(0,i,m[0]?0:1,true)});
+$("bcard").classList.remove("hide");render()};
+function pick(r,m,s,silent){const t=R[r][m][s];if(!t)return;W[r][m]=s;
+if(r+1<R.length){R[r+1][m>>1][m&1]=t;clear(r+1,m>>1)}
+if(!silent)render()}
+function clear(r,m){if(W[r][m]===null)return;W[r][m]=null;if(r+1<R.length){R[r+1][m>>1][m&1]=null;clear(r+1,m>>1)}}
+function render(){const tot=R.length;
+$("br").innerHTML=R.map((rd,r)=>`<div class="rd"><h4>${r===tot-1?"Final":r===tot-2&&tot>2?"Semi-finals":r===tot-3&&tot>3?"Quarter-finals":"Round "+(r+1)}</h4>`+rd.map((m,i)=>`<div class="m">`+[0,1].map(s=>{const t=m[s];const c=!t?(r===0?"bye":"tbd"):W[r][i]===s?"win":W[r][i]!==null?"lose":"";return `<div class="t ${c}" data-r="${r}" data-m="${i}" data-s="${s}">${t?esc(t.n)+(t.s?`<small>${esc(t.s)}</small>`:""):(r===0?"BYE":"TBD")}</div>`}).join("")+`</div>`).join("")+`</div>`).join("");
+document.querySelectorAll(".t").forEach(el=>el.onclick=()=>{const r=+el.dataset.r,m=+el.dataset.m,s=+el.dataset.s;if(!R[r][m][s])return;if(W[r][m]!==null)clear(r,m);pick(r,m,s)});
+const f=W[tot-1][0];$("ch").innerHTML=f!==null?`<div class="champ">🏆 Champion: <b>${esc(R[tot-1][0][f].n)}</b></div>`:""}
+const X=(k,s)=>s.split(";").forEach(r=>{const a=r.split("|");D[k].p.push([a[0],a[1],...a.slice(2).map(Number)])});
+X("bb","Chris Paul|SAS|17.0|4.4|9.4|0|1370;Russell Westbrook|DEN|21.8|7.0|8.1|0|1200;Paul George|PHI|20.7|6.1|3.6|0|950;Klay Thompson|DAL|19.0|3.5|2.3|4|830;Draymond Green|GSW|8.6|6.7|5.7|4|900;Kyrie Irving|DAL|23.4|4.1|5.7|1|760;Bam Adebayo|MIA|14.3|8.9|3.2|0|590;Jaylen Brown|BOS|18.5|5.3|2.6|1|640;Jalen Brunson|NYK|20.2|3.4|5.0|0|440;Karl-Anthony Towns|NYK|22.4|10.7|3.1|0|780;Rudy Gobert|MIN|12.4|11.8|1.4|0|830;Domantas Sabonis|SAC|15.7|10.9|4.7|0|640;Pascal Siakam|IND|17.2|6.2|3.1|1|640;Zion Williamson|NOP|24.5|6.9|3.8|0|215;LaMelo Ball|CHA|20.2|5.9|7.5|0|290;De'Aaron Fox|SAS|19.2|3.7|5.6|0|610;Tyrese Haliburton|IND|17.0|3.7|8.8|0|370;Cade Cunningham|DET|20.0|5.4|6.8|0|220;Paolo Banchero|ORL|21.4|7.0|4.2|0|190;Scottie Barnes|TOR|16.4|7.2|4.9|0|300;Evan Mobley|CLE|15.7|9.1|2.9|0|290;Franz Wagner|ORL|18.2|4.8|3.7|0|340;Darius Garland|CLE|19.5|2.7|6.6|0|420;Bradley Beal|PHX|21.4|4.0|4.4|0|790;Zach LaVine|SAC|20.0|4.0|3.5|0|780;DeMar DeRozan|SAC|20.3|4.3|3.7|0|1250;CJ McCollum|NOP|19.6|3.7|4.1|0|840;Khris Middleton|WAS|17.2|4.7|3.8|1|800;Jrue Holiday|BOS|15.7|4.5|6.0|2|1000;Al Horford|BOS|13.1|8.1|3.6|1|1300;Brook Lopez|MIL|14.4|5.6|1.7|1|1300;Mikal Bridges|NYK|14.1|4.1|2.4|0|600;Aaron Gordon|DEN|14.6|6.9|3.1|1|850;Jamal Murray|DEN|17.8|4.0|4.9|1|550;Michael Porter Jr.|DEN|15.0|6.4|1.4|1|400;Derrick White|BOS|12.5|3.6|3.6|1|600;Jarrett Allen|CLE|11.0|9.0|1.6|0|620;Alperen Sengun|HOU|15.5|8.5|3.8|0|300;Jalen Williams|OKC|15.0|4.5|3.5|1|230;Chet Holmgren|OKC|15.0|8.0|2.3|1|130;Jalen Green|HOU|19.5|4.0|3.0|0|320");
+X("fb","Emiliano Martínez|Argentina|0|0|50|0|0;Ángel Di María|Argentina|190|280|145|4|0;Lautaro Martínez|Argentina|220|55|80|0|0;Rodri|Spain|60|60|55|0|1;Lamine Yamal|Spain|30|40|25|0|0;Álvaro Morata|Spain|230|60|80|2|0;Jamal Musiala|Germany|60|40|40|0|0;Thomas Müller|Germany|330|290|131|10|0;Bukayo Saka|England|100|90|45|3|0;Phil Foden|England|100|70|45|1|0;Marcus Rashford|England|140|90|60|3|0;Wayne Rooney|England|320|220|120|1|0;Cody Gakpo|Netherlands|100|60|40|3|0;Virgil van Dijk|Netherlands|40|15|80|0|0;Memphis Depay|Netherlands|200|110|100|3|0;Romelu Lukaku|Belgium|380|100|120|4|0;Eden Hazard|Belgium|160|170|126|3|0;Christian Eriksen|Denmark|130|150|130|1|0;Luis Suárez|Uruguay|520|220|140|7|0;James Rodríguez|Colombia|120|140|100|6|0;Achraf Hakimi|Morocco|50|70|85|1|0;Youssef En-Nesyri|Morocco|130|20|75|2|0;Casemiro|Brazil|60|40|75|1|0;Richarlison|Brazil|120|40|55|3|0;Gareth Bale|Wales|190|120|111|1|0;Pelé|Brazil|770|0|92|12|0;Diego Maradona|Argentina|350|0|91|8|0;Zinedine Zidane|France|125|150|108|5|1;Ronaldo Nazário|Brazil|415|0|98|15|2;Miroslav Klose|Germany|320|0|137|16|0");
+X("bb","Jaren Jackson Jr.|MEM|16.5|5.4|1.5|0|520;Desmond Bane|ORL|17.2|4.3|3.8|0|390;Ivica Zubac|LAC|9.0|7.8|1.2|0|650;Myles Turner|MIL|13.5|6.6|1.4|0|700;Nikola Vucevic|CHI|16.9|9.3|3.4|0|1000;Andrew Wiggins|MIA|18.0|4.4|2.2|1|870;Tyler Herro|MIA|16.3|4.4|3.8|0|420;Terry Rozier|MIA|12.5|3.6|3.1|0|600;Dejounte Murray|NOP|13.7|5.1|5.0|0|570;Immanuel Quickley|TOR|14.5|3.6|4.0|0|380;RJ Barrett|TOR|17.5|4.8|3.1|0|470;OG Anunoby|NYK|12.8|3.9|1.6|1|550;Fred VanVleet|HOU|14.0|3.2|5.0|1|600;Mike Conley|MIN|14.2|3.0|5.7|0|1300;Kyle Lowry|PHI|14.2|4.5|6.7|1|1300;Bogdan Bogdanovic|LAC|14.2|3.3|3.2|0|650;Deandre Ayton|POR|16.0|10.3|1.6|0|520;Anfernee Simons|POR|17.3|2.8|3.4|0|450;Jerami Grant|POR|15.3|4.0|1.8|0|720;Julius Randle|MIN|18.8|8.6|3.9|0|790;Naz Reid|MIN|11.3|4.6|1.4|0|440;Lauri Markkanen|UTA|17.7|7.4|1.6|0|570;Jordan Poole|NOP|17.2|2.8|4.1|1|480;Coby White|CHI|15.6|4.1|3.6|0|390;Josh Giddey|CHI|13.0|7.3|5.7|0|230;Keegan Murray|SAC|13.9|5.5|1.7|0|230;Malik Monk|SAC|13.7|2.9|3.8|0|520;Walker Kessler|UTA|8.7|8.0|0.9|0|230;Jabari Smith Jr.|HOU|13.3|7.6|1.3|0|220;Amen Thompson|HOU|11.5|6.3|3.1|0|160;Jalen Suggs|ORL|11.9|3.5|3.4|0|290;Wendell Carter Jr.|ORL|10.8|7.9|2.0|0|460;Dyson Daniels|ATL|8.0|4.5|3.5|0|240;Jalen Johnson|ATL|13.6|8.0|3.5|0|280;Onyeka Okongwu|ATL|9.5|6.4|1.2|0|380;Bobby Portis|MIL|13.7|7.5|1.5|1|680;Brandon Ingram|TOR|20.0|5.2|3.7|0|550;Jonas Valanciunas|WAS|13.2|9.3|1.1|0|1000;Cam Thomas|BKN|19.2|2.7|2.5|0|300;Nic Claxton|BKN|8.3|7.4|1.3|0|400;Austin Reaves|LAL|16.0|3.9|4.7|0|270;Collin Sexton|CHI|17.5|2.7|3.1|0|450;Brandon Miller|CHA|17.0|4.2|2.4|0|140;Trey Murphy III|NOP|14.5|4.3|1.9|0|330;De'Andre Hunter|CLE|14.5|3.4|1.7|0|480;Donte DiVincenzo|MIN|10.8|3.9|3.3|1|550;Josh Hart|NYK|9.4|6.4|3.5|0|600;Isaiah Hartenstein|OKC|7.0|6.5|2.4|1|450");
+X("fb","Ousmane Dembélé|France|140|110|55|0|1;Aurélien Tchouaméni|France|20|15|50|0|0;Michael Olise|France|50|50|10|0|0;Randal Kolo Muani|France|70|35|20|0|0;Marcus Thuram|France|110|50|30|0|0;Theo Hernández|France|45|55|40|1|0;Eduardo Camavinga|France|8|15|35|0|0;William Saliba|France|8|5|30|0|0;Olivier Giroud|France|330|100|137|4|0;Dani Olmo|Spain|80|55|40|0|0;Nico Williams|Spain|40|40|30|0|0;Mikel Oyarzabal|Spain|180|60|45|0|0;Fabián Ruiz|Spain|60|50|35|0|0;Unai Simón|Spain|0|0|50|0|0;Declan Rice|England|35|50|70|0|0;Cole Palmer|England|75|55|15|0|0;Jordan Pickford|England|0|0|75|0|0;Trent Alexander-Arnold|England|20|85|35|0|0;Kyle Walker|England|15|65|95|0|0;Jack Grealish|England|55|85|40|0|0;Ollie Watkins|England|130|60|15|0|0;Bruno Fernandes|Portugal|190|165|90|2|0;Bernardo Silva|Portugal|95|130|100|1|0;Rafael Leão|Portugal|110|90|35|0|0;João Félix|Portugal|90|50|50|1|0;Rúben Dias|Portugal|20|15|75|0|0;Vitinha|Portugal|20|30|40|0|0;Florian Wirtz|Germany|75|90|40|0|0;Joshua Kimmich|Germany|60|140|95|0|0;Leroy Sané|Germany|130|100|65|0|0;İlkay Gündoğan|Germany|110|90|80|1|0;Antonio Rüdiger|Germany|20|10|75|0|0;Kai Havertz|Germany|140|55|50|0|0;Niclas Füllkrug|Germany|90|20|20|1|0;Manuel Neuer|Germany|0|0|124|0|0;Xavi Simons|Netherlands|35|35|20|0|0;Denzel Dumfries|Netherlands|55|50|60|1|0;Frenkie de Jong|Netherlands|25|45|65|0|0;Matthijs de Ligt|Netherlands|20|10|50|0|0;Jérémy Doku|Belgium|30|40|35|0|0;Leandro Trossard|Belgium|110|70|55|0|0;Thibaut Courtois|Belgium|0|0|110|0|0;Mateo Kovačić|Croatia|20|35|110|0|0;Darwin Núñez|Uruguay|120|45|40|0|0;Ronald Araújo|Uruguay|12|8|45|0|0;Rodrigo Bentancur|Uruguay|25|30|75|0|0;Luis Díaz|Colombia|120|60|70|0|0;Raphinha|Brazil|110|110|40|0|0;Rodrygo|Brazil|110|55|35|0|0;Marquinhos|Brazil|30|15|85|0|0;Alisson|Brazil|0|0|70|0|0;Endrick|Brazil|20|5|15|0|0;Bruno Guimarães|Brazil|40|45|20|0|0;Gabriel Jesus|Brazil|160|75|55|0|0;Alexis Mac Allister|Argentina|45|40|50|1|0;Enzo Fernández|Argentina|30|25|45|1|0;Takefusa Kubo|Japan|55|50|45|0|0;Kaoru Mitoma|Japan|60|40|35|0|0;Wataru Endo|Japan|30|30|60|0|0;Daichi Kamada|Japan|85|50|45|0|0;Ritsu Doan|Japan|75|35|55|2|0;Lee Kang-in|South Korea|55|60|40|0|0;Kim Min-jae|South Korea|10|5|60|1|0;Weston McKennie|USA|40|35|60|0|0;Tyler Adams|USA|10|20|50|0|0;Gio Reyna|USA|35|30|30|0|0;Folarin Balogun|USA|75|25|20|0|0;Tim Weah|USA|40|35|45|1|0;Matt Turner|USA|0|0|50|0|0;Sergiño Dest|USA|20|25|35|0|0;Santiago Giménez|Mexico|120|35|40|0|0;Raúl Jiménez|Mexico|150|60|110|0|0;Edson Álvarez|Mexico|25|20|85|0|0;Jonathan David|Canada|170|60|60|0|0;Alphonso Davies|Canada|25|45|55|1|0;Cyle Larin|Canada|140|40|90|0|0;Hakim Ziyech|Morocco|100|120|60|1|0;Brahim Díaz|Morocco|70|45|25|0|0;Yassine Bounou|Morocco|0|0|70|0|0;Sadio Mané|Senegal|260|120|120|1|0;Omar Marmoush|Egypt|120|50|35|0|0;Martin Ødegaard|Norway|70|90|70|0|0;Alexander Sørloth|Norway|120|20|60|0|0;Granit Xhaka|Switzerland|45|65|135|2|0;Manuel Akanji|Switzerland|10|10|70|0|0;Breel Embolo|Switzerland|75|20|75|1|0");
+const RET=["Pelé","Diego Maradona","Zinedine Zidane","Ronaldo Nazário","Miroslav Klose","Wayne Rooney","Eden Hazard","Gareth Bale"];
+D.fb.p=D.fb.p.filter(p=>!RET.includes(p[0]));
+D.bb.note="Career regular-season stats for current NBA players (approximate, from my knowledge up to mid-2026; teams may have changed since).";
+D.fb.note="Career club + country totals for current players from World Cup nations (approximate; WC goals = World Cup finals goals).";
+for(const k in D)D[k].p.sort((a,b)=>a[0].localeCompare(b[0]));
+const TM={ATL:"Atlanta Hawks",BKN:"Brooklyn Nets",BOS:"Boston Celtics",CHA:"Charlotte Hornets",CHI:"Chicago Bulls",CLE:"Cleveland Cavaliers",DAL:"Dallas Mavericks",DEN:"Denver Nuggets",DET:"Detroit Pistons",GSW:"Golden State Warriors",HOU:"Houston Rockets",IND:"Indiana Pacers",LAC:"Los Angeles Clippers",LAL:"Los Angeles Lakers",MEM:"Memphis Grizzlies",MIA:"Miami Heat",MIL:"Milwaukee Bucks",MIN:"Minnesota Timberwolves",NOP:"New Orleans Pelicans",NYK:"New York Knicks",OKC:"Oklahoma City Thunder",ORL:"Orlando Magic",PHI:"Philadelphia 76ers",PHX:"Phoenix Suns",POR:"Portland Trail Blazers",SAC:"Sacramento Kings",SAS:"San Antonio Spurs",TOR:"Toronto Raptors",UTA:"Utah Jazz",WAS:"Washington Wizards"};
+const FS={PPG:"Points per game (career average)",RPG:"Rebounds per game (career average)",APG:"Assists per game (career average)",Titles:"NBA championships won",Games:"Career NBA games played","Career Goals":"Career goals (club + country)",Assists:"Career assists (club + country)","Intl Caps":"International appearances (caps)","WC Goals":"World Cup finals goals","Ballon d’Ors":"Ballon d’Or awards won"};
+let CH=[];
+function draw(){const d=D[sp],a=d.p[$("pa").value],b=d.p[$("pb").value],S=d.stats;
+CH.forEach(c=>c.destroy());CH=[];
+$("info").innerHTML=[a,b].map(x=>`<div class="pc"><b>${x[0]}</b><span>${sp==="bb"?(TM[x[1]]||x[1]):x[1]}</span></div>`).join("");
+$("mini").innerHTML=S.map((s,i)=>`<div class="cv sm"><canvas id="m${i}"></canvas></div>`).join("");
+const tc="#eaf2ff",gc="rgba(124,196,255,.2)",col=["#3b9bff","#9be0ff"];
+const lab={id:"lab",afterDatasetsDraw(c){const x=c.ctx;x.fillStyle=tc;x.font="bold 13px system-ui";x.textAlign="center";c.getDatasetMeta(0).data.forEach((bar,j)=>x.fillText(c.data.datasets[0].data[j],bar.x,bar.y-5))}};
+S.forEach((s,i)=>CH.push(new Chart($("m"+i),{type:"bar",plugins:[lab],data:{labels:[a[0],b[0]],datasets:[{data:[a[i+2],b[i+2]],backgroundColor:col,borderRadius:8}]},options:{maintainAspectRatio:false,layout:{padding:{top:20}},plugins:{legend:{display:false},title:{display:true,text:FS[s],color:tc},tooltip:{callbacks:{title:()=>FS[s],label:c=>c.label+": "+c.parsed.y}}},scales:{x:{ticks:{color:tc},grid:{display:false}},y:{beginAtZero:true,ticks:{color:tc},grid:{color:gc}}}}})));
+const mx=S.map((_,i)=>Math.max(...d.p.map(x=>x[i+2]))||1);
+CH.push(new Chart($("c2"),{type:"radar",data:{labels:S,datasets:[a,b].map((x,k)=>({label:x[0],data:S.map((_,i)=>+(x[i+2]/mx[i]*100).toFixed(1)),borderColor:col[k],backgroundColor:k?"rgba(155,224,255,.25)":"rgba(59,155,255,.3)"}))},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:tc}},title:{display:true,text:"Overall profile (each axis scaled to the best player in the list)",color:tc},tooltip:{callbacks:{title:c=>FS[c[0].label],label:c=>c.dataset.label+": "+[a,b][c.datasetIndex][c.dataIndex+2]+" ("+c.parsed.r+"% of best)"}}},scales:{r:{min:0,max:100,ticks:{display:false},grid:{color:gc},angleLines:{color:gc},pointLabels:{color:tc}}}}}));
+$("tb").innerHTML=`<tr><th>Stat <small>(hover for full name)</small></th><th>${a[0]}</th><th>${b[0]}</th></tr>`+S.map((s,i)=>{const u=a[i+2],v=b[i+2];return `<tr><td><abbr title="${FS[s]}">${s}</abbr></td><td class="${u>v?"w":""}">${u}</td><td class="${v>u?"w":""}">${v}</td></tr>`}).join("")}
+function count(){document.querySelectorAll("[data-n]").forEach(el=>{const t=el.dataset.n==="NB"?D.bb.p.length:el.dataset.n==="FB"?D.fb.p.length:+el.dataset.n;let n=0;const id=setInterval(()=>{n=Math.min(t,n+Math.ceil(t/40));el.textContent=n;if(n>=t)clearInterval(id)},25)})}
+$("rnd").onclick=()=>{const k=Math.random()<.5?"bb":"fb";go(k);const n=D[k].p.length,i=Math.floor(Math.random()*n);let j=Math.floor(Math.random()*n);if(j===i)j=(i+1)%n;$("pa").value=i;$("pb").value=j;draw()};
+document.querySelectorAll("[data-go]").forEach(t=>t.onclick=()=>go(t.dataset.go));
+document.querySelectorAll(".tile").forEach(t=>{t.onmousemove=e=>{const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;t.style.transform=`perspective(600px) rotateY(${x*14}deg) rotateX(${-y*14}deg) translateY(-4px)`};t.onmouseleave=()=>t.style.transform=""});
+document.querySelector(".hero").onmousemove=e=>{const r=e.currentTarget.getBoundingClientRect();document.querySelectorAll(".orb").forEach((o,i)=>o.style.transform=`translate(${(e.clientX-r.left-r.width/2)*(i?-.06:.06)}px,${(e.clientY-r.top-r.height/2)*(i?-.06:.06)}px)`)};
+fill();resetTeams();count();
+</script></body></html>
